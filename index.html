@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>হিফজ অনুশীলন</title>
+<meta name="theme-color" content="#0f6b5c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* layout idea: one narrow column, big Arabic board on top, controls under it, results below */
+:root{--bg:#eef3f1;--card:#fff;--ink:#14302a;--muted:#5a6f69;--line:#d3dfdb;--accent:#0f6b5c;--on-accent:#fff;--ok:#1e7d46;--okbg:#e2f3e8;--warn:#8f5a05;--warnbg:#fbf0d9;--bad:#b3261e;--badbg:#fbe4e1;--hint:#2457a6;--hintbg:#e3ecfa;--ar:Amiri,'Noto Naskh Arabic','Traditional Arabic',serif;--bn:'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1816;--card:#15231f;--ink:#e3efeb;--muted:#93a8a1;--line:#274039;--accent:#4fc3a8;--on-accent:#06201a;--ok:#62c98a;--okbg:#17321f;--warn:#e2b25a;--warnbg:#3a2e12;--bad:#ff8a80;--badbg:#3d1a17;--hint:#8ab4f8;--hintbg:#18283f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1816;--card:#15231f;--ink:#e3efeb;--muted:#93a8a1;--line:#274039;--accent:#4fc3a8;--on-accent:#06201a;--ok:#62c98a;--okbg:#17321f;--warn:#e2b25a;--warnbg:#3a2e12;--bad:#ff8a80;--badbg:#3d1a17;--hint:#8ab4f8;--hintbg:#18283f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--bn)}
+button,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{margin:0;font-size:24px;line-height:1.3}
+.sub{margin:0;color:var(--muted);font-size:14px}
+.beta{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--warnbg);color:var(--warn);white-space:nowrap}
+.tabs{display:flex;gap:4px;margin-top:14px;border-bottom:1px solid var(--line)}
+.tab{flex:1;min-height:44px;background:none;border:0;border-bottom:3px solid transparent;font-weight:600;color:var(--muted);cursor:pointer}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+.card h2{margin:0 0 10px;font-size:17px}
+[hidden]{display:none!important}
+</style>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <h1>হিফজ অনুশীলন</h1>
+      <p class="sub">মুখস্ত আয়াত শুনিয়ে ভুল ধরুন</p>
+    </div>
+    <span class="beta">পরীক্ষামূলক</span>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="বিভাগ">
+    <button class="tab" role="tab" id="tabPracticeBtn" aria-selected="true" aria-controls="tabPractice">অনুশীলন</button>
+    <button class="tab" role="tab" id="tabLogBtn" aria-selected="false" aria-controls="tabLog">আমার খাতা</button>
+  </nav>
+
+  <section id="tabPractice" role="tabpanel" aria-labelledby="tabPracticeBtn">
+    <style>
+    .pick{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+    .pick label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+    .pick select{min-height:44px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+    .chk{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:44px;font-size:15px}
+    .chk input{width:20px;height:20px;accent-color:var(--accent)}
+    .board{display:flex;flex-wrap:wrap;gap:6px;direction:rtl;font-family:var(--ar);font-size:32px;line-height:1.9;min-height:96px;align-content:flex-start}
+    .w{padding:0 10px;border-radius:10px;border:1.5px solid transparent;min-width:2.4em;text-align:center;transition:background .2s}
+    .w.idle{border-color:var(--line)}
+    .w.hid{border:1.5px dashed var(--line);color:transparent;background:var(--bg);user-select:none}
+    .w.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+    .w.close{background:var(--warnbg);border-color:var(--warn);color:var(--warn)}
+    .w.wrong{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+    .w.missing{border:1.5px dashed var(--bad);color:var(--bad)}
+    .w.hint{background:var(--hintbg);border-color:var(--hint);color:var(--hint)}
+    .mark{align-self:center;font-size:22px;color:var(--muted);padding:0 2px}
+    .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 0;padding:0;list-style:none;font-size:13px;color:var(--muted)}
+    .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;border:1.5px solid}
+    .controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+    .btn{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .btn.primary{flex:1 1 220px;background:var(--accent);color:var(--on-accent);border-color:var(--accent);display:flex;align-items:center;justify-content:center;gap:10px}
+    .btn.primary.live{background:var(--bad);border-color:var(--bad);color:#fff;animation:pulse 1.6s infinite}
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(179,38,30,.35)}50%{box-shadow:0 0 0 9px rgba(179,38,30,0)}}
+    .status{margin:10px 0 0;font-size:14px;color:var(--muted);min-height:1.6em}
+    .heard{direction:rtl;font-family:var(--ar);font-size:22px;line-height:1.8;padding:10px 12px;border-radius:10px;background:var(--bg);min-height:48px;margin-top:8px}
+    .cap{font-size:13px;color:var(--muted);margin:14px 0 0}
+    details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+    textarea{width:100%;min-height:84px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);direction:rtl;font-family:var(--ar);font-size:22px}
+    </style>
+    <div class="card">
+      <div class="pick">
+        <label for="surahSel">সূরা<select id="surahSel"></select></label>
+        <label for="fromSel">আয়াত থেকে<select id="fromSel"></select></label>
+        <label for="toSel">আয়াত পর্যন্ত<select id="toSel"></select></label>
+      </div>
+      <p class="cap" id="dataStatus" role="status" style="margin:10px 0 0"></p>
+      <label class="chk" for="hideChk"><input type="checkbox" id="hideChk" checked> আয়াত লুকিয়ে রাখুন (মুখস্ত পরীক্ষা)</label>
+    </div>
+
+    <div class="card">
+      <h2>ক্বারীর তিলাওয়াত শুনুন</h2>
+      <div class="pick">
+        <label for="reciterSel">ক্বারী<select id="reciterSel"></select></label>
+        <label for="repSel">প্রতি আয়াত<select id="repSel"><option value="1">১ বার</option><option value="3">৩ বার</option><option value="5">৫ বার</option><option value="10">১০ বার</option></select></label>
+        <label for="speedSel">গতি<select id="speedSel"><option value="1">স্বাভাবিক</option><option value="0.75">ধীরে</option></select></label>
+      </div>
+      <div class="controls"><button class="btn primary" id="playBtn">▶ শুনুন</button></div>
+      <p class="status" id="playStatus" role="status"></p>
+      <p class="cap">শোনার সময় আয়াতটি নীল রঙে দেখা যায়। তিলাওয়াত everyayah.com থেকে আসে, তাই ইন্টারনেট লাগবে। বিক্রির আগে অডিওর ব্যবহারের অনুমতি নিন।</p>
+    </div>
+
+    <div class="card">
+      <div id="board" class="board" aria-live="polite" aria-label="আয়াতের শব্দ"></div>
+      <ul class="legend" aria-label="রঙের অর্থ">
+        <li><i style="background:var(--okbg);border-color:var(--ok)"></i>ঠিক</li>
+        <li><i style="background:var(--warnbg);border-color:var(--warn)"></i>অক্ষরে ভুল</li>
+        <li><i style="background:var(--badbg);border-color:var(--bad)"></i>অন্য শব্দ</li>
+        <li><i style="border-style:dashed;border-color:var(--bad)"></i>বাদ পড়েছে</li>
+      </ul>
+      <div class="controls">
+        <button class="btn primary" id="micBtn" disabled>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          <span id="micLabel">মাইক প্রস্তুত হচ্ছে…</span>
+        </button>
+        <button class="btn" id="hintBtn">ইশারা</button>
+        <button class="btn" id="resetBtn">নতুন করে</button>
+      </div>
+      <p class="status" id="micStatus" role="status"></p>
+      <p class="cap">আপনি যা বলেছেন</p>
+      <div class="heard" id="heard" aria-live="polite"></div>
+      <details id="typedBox" style="margin-top:12px">
+        <summary>মাইক ছাড়া লিখে যাচাই করুন</summary>
+        <p class="cap" style="margin-top:0">আরবিতে লিখুন বা পেস্ট করুন। হরকত না দিলেও চলবে।</p>
+        <textarea id="typedText" dir="rtl" lang="ar" placeholder="هنا اكتب"></textarea>
+        <div class="controls"><button class="btn" id="checkBtn">যাচাই করুন</button></div>
+      </details>
+    </div>
+
+    <div class="card" id="result" hidden></div>
+
+    <div class="card">
+      <h2>এই সংস্করণ সম্পর্কে</h2>
+      <style>.note{margin:0;padding-left:20px;color:var(--muted);font-size:14px}.note li{margin:4px 0}</style>
+      <ul class="note">
+        <li>কথা শোনার জন্য ব্রাউজারের সাধারণ আরবি ভয়েস-টু-টেক্সট ব্যবহার হয়। এটি কুরআনের জন্য আলাদা করে তৈরি নয়, তাই মাঝে মাঝে ভুল সংকেত আসতে পারে।</li>
+        <li>শুধু শব্দ ও অক্ষর মেলানো হয়। হরকত, মদ, গুন্নাহ ও অন্য তাজবীদ যাচাই হয় না।</li>
+        <li>কুরআনের সব ১১৪টি সূরা আছে। টেক্সট প্রথমবার ইন্টারনেট থেকে আসে (alquran.cloud) এবং ফোনে জমা থাকে। বিক্রির আগে একজন আলেম দিয়ে টেক্সট মিলিয়ে নিন।</li>
+        <li>ফলাফল একটি অনুমান। ওস্তাদের শোনাই চূড়ান্ত।</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="tabLog" role="tabpanel" aria-labelledby="tabLogBtn" hidden>
+    <style>
+    .logrow{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+    .logrow:first-child{border-top:0}
+    .logrow .l{min-width:0}
+    .logrow .t{font-size:13px;color:var(--muted)}
+    .score{font-weight:700;white-space:nowrap}
+    .score.good{color:var(--ok)}.score.mid{color:var(--warn)}.score.low{color:var(--bad)}
+    .weak{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+    .weak:first-of-type{border-top:0}
+    .weak .a{font-family:var(--ar);font-size:26px;line-height:1.6}
+    .cnt{font-weight:700;color:var(--bad);white-space:nowrap}
+    .empty{color:var(--muted);margin:0}
+    </style>
+    <div class="card">
+      <h2>বারবার ভুল হওয়া শব্দ</h2>
+      <div id="weakList"></div>
+    </div>
+    <div class="card">
+      <h2>সাম্প্রতিক অনুশীলন</h2>
+      <div id="logList"></div>
+      <div class="controls"><button class="btn" id="clearLog">খাতা মুছে ফেলুন</button></div>
+      <p class="cap">খাতা শুধু এই ব্রাউজারে থাকে। অন্য ফোনে বা ব্রাউজারে দেখা যাবে না।</p>
+    </div>
+  </section>
+</main>
+
+<script>
+// CORE START
+let SURAHS=[
+{n:1,name:'আল-ফাতিহা',ayahs:['بسم الله الرحمن الرحيم','الحمد لله رب العالمين','الرحمن الرحيم','مالك يوم الدين','إياك نعبد وإياك نستعين','اهدنا الصراط المستقيم','صراط الذين أنعمت عليهم غير المغضوب عليهم ولا الضالين']},
+{n:103,name:'আল-আসর',ayahs:['والعصر','إن الإنسان لفي خسر','إلا الذين آمنوا وعملوا الصالحات وتواصوا بالحق وتواصوا بالصبر']},
+{n:105,name:'আল-ফীল',ayahs:['ألم تر كيف فعل ربك بأصحاب الفيل','ألم يجعل كيدهم في تضليل','وأرسل عليهم طيرا أبابيل','ترميهم بحجارة من سجيل','فجعلهم كعصف مأكول']},
+{n:106,name:'কুরাইশ',ayahs:['لإيلاف قريش','إيلافهم رحلة الشتاء والصيف','فليعبدوا رب هذا البيت','الذي أطعمهم من جوع وآمنهم من خوف']},
+{n:107,name:'আল-মাউন',ayahs:['أرأيت الذي يكذب بالدين','فذلك الذي يدع اليتيم','ولا يحض على طعام المسكين','فويل للمصلين','الذين هم عن صلاتهم ساهون','الذين هم يراءون','ويمنعون الماعون']},
+{n:108,name:'আল-কাউসার',ayahs:['إنا أعطيناك الكوثر','فصل لربك وانحر','إن شانئك هو الأبتر']},
+{n:109,name:'আল-কাফিরুন',ayahs:['قل يا أيها الكافرون','لا أعبد ما تعبدون','ولا أنتم عابدون ما أعبد','ولا أنا عابد ما عبدتم','ولا أنتم عابدون ما أعبد','لكم دينكم ولي دين']},
+{n:110,name:'আন-নাসর',ayahs:['إذا جاء نصر الله والفتح','ورأيت الناس يدخلون في دين الله أفواجا','فسبح بحمد ربك واستغفره إنه كان توابا']},
+{n:111,name:'আল-মাসাদ',ayahs:['تبت يدا أبي لهب وتب','ما أغنى عنه ماله وما كسب','سيصلى نارا ذات لهب','وامرأته حمالة الحطب','في جيدها حبل من مسد']},
+{n:112,name:'আল-ইখলাস',ayahs:['قل هو الله أحد','الله الصمد','لم يلد ولم يولد','ولم يكن له كفوا أحد']},
+{n:113,name:'আল-ফালাক',ayahs:['قل أعوذ برب الفلق','من شر ما خلق','ومن شر غاسق إذا وقب','ومن شر النفاثات في العقد','ومن شر حاسد إذا حسد']},
+{n:114,name:'আন-নাস',ayahs:['قل أعوذ برب الناس','ملك الناس','إله الناس','من شر الوسواس الخناس','الذي يوسوس في صدور الناس','من الجنة والناس']}
+];
+const BISM='بسم الله الرحمن الرحيم';
+
+function norm(s){
+  return String(s||'')
+    .replace(/[\u0640\u064B-\u065F\u0670\u06D6-\u06ED]/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/ک/g,'ك')
+    .replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+    .replace(/[^\u0621-\u064A\s]/g,' ').replace(/\s+/g,' ').trim();
+}
+function lev(a,b){
+  const m=a.length,n=b.length,d=[];
+  for(let i=0;i<=m;i++){d.push([i]);}
+  for(let j=1;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[m][n];
+}
+function sim(a,b){const m=Math.max(a.length,b.length);return m?1-lev(a,b)/m:1;}
+
+function norm2(s){return norm(String(s||'').replace(/\u0670/g,'\u0627'));}
+function buildExpected(surahN,from,to){
+  const s=SURAHS.find(x=>x.n===surahN),words=[];
+  for(let a=from;a<=to;a++){
+    let k=0;
+    s.ayahs[a-1].split(' ').forEach(w=>{
+      const n=norm(w);
+      if(!n)return;
+      k++;
+      const n2=norm2(w);
+      words.push({disp:w,n,n2:n2!==n?n2:null,ayah:a,pos:k});
+    });
+  }
+  return words;
+}
+function spokenWords(text,exp){
+  let w=norm(text).split(' ').filter(Boolean);
+  const expStartsB=exp.slice(0,4).map(x=>x.n).join(' ')===BISM;
+  if(!expStartsB&&w.slice(0,4).join(' ')===BISM)w=w.slice(4);
+  return w;
+}
+function alignWords(exp,spk,alt){
+  // global alignment with a tiny gap-opening penalty, so skipped words stay in one block.
+  // alt[i] is an optional second accepted spelling of expected word i (dagger alif read as alif).
+  const n=exp.length,m=spk.length,OPEN=0.02,INF=1e9;
+  const cc=(x,y)=>x===y?0:Math.min(1,lev(x,y)/Math.max(x.length,y.length));
+  const cost=(i,j)=>{let c=cc(exp[i],spk[j]);if(alt&&alt[i]){const c2=cc(alt[i],spk[j]);if(c2<c)c=c2;}return c;};
+  const mk=()=>Array.from({length:n+1},()=>new Array(m+1).fill(INF));
+  const M=mk(),E=mk(),F=mk(),pM=mk(),pE=mk(),pF=mk();
+  const arg=c=>c[0]<=c[1]&&c[0]<=c[2]?0:c[1]<=c[2]?1:2;
+  M[0][0]=0;
+  for(let i=1;i<=n;i++){E[i][0]=OPEN+i;pE[i][0]=i===1?0:1;}
+  for(let j=1;j<=m;j++){F[0][j]=OPEN+j;pF[0][j]=j===1?0:2;}
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){
+    let c=[M[i-1][j-1],E[i-1][j-1],F[i-1][j-1]],k=arg(c);
+    M[i][j]=c[k]+cost(i-1,j-1);pM[i][j]=k;
+    c=[M[i-1][j]+1+OPEN,E[i-1][j]+1,F[i-1][j]+1+OPEN];k=arg(c);
+    E[i][j]=c[k];pE[i][j]=k;
+    c=[M[i][j-1]+1+OPEN,E[i][j-1]+1+OPEN,F[i][j-1]+1];k=arg(c);
+    F[i][j]=c[k];pF[i][j]=k;
+  }
+  const res=exp.map(()=>({status:'missing'}));
+  const extras=[];
+  let i=n,j=m,st=arg([M[n][m],E[n][m],F[n][m]]);
+  while(i>0||j>0){
+    if(st===0){
+      let w=exp[i-1];
+      if(alt&&alt[i-1]&&cc(alt[i-1],spk[j-1])<cc(w,spk[j-1]))w=alt[i-1];
+      const sc=sim(w,spk[j-1]);
+      res[i-1]=sc===1?{status:'ok'}:{status:sc>=0.6?'close':'wrong',heard:spk[j-1],sim:sc,exp:w};
+      st=pM[i][j];i--;j--;
+    }else if(st===1){res[i-1]={status:'missing'};st=pE[i][j];i--;}
+    else{extras.push({word:spk[j-1],after:i-1});st=pF[i][j];j--;}
+  }
+  extras.reverse();
+  return{res,extras};
+}
+function letterDiff(e,s){
+  const m=e.length,n=s.length,D=[];
+  for(let i=0;i<=m;i++)D.push([i]);
+  for(let j=1;j<=n;j++)D[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)
+    D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(e[i-1]===s[j-1]?0:1));
+  const ops=[];let i=m,j=n;
+  while(i>0||j>0){
+    if(i>0&&j>0&&D[i][j]===D[i-1][j-1]+(e[i-1]===s[j-1]?0:1)){
+      ops.push(e[i-1]===s[j-1]?{t:'=',a:e[i-1]}:{t:'s',a:e[i-1],b:s[j-1]});i--;j--;
+    }else if(i>0&&D[i][j]===D[i-1][j]+1){ops.push({t:'d',a:e[i-1]});i--;}
+    else{ops.push({t:'i',b:s[j-1]});j--;}
+  }
+  return ops.reverse();
+}
+function evaluate(exp,text,final){
+  const spk=spokenWords(text,exp);
+  const {res,extras}=alignWords(exp.map(x=>x.n),spk,exp.map(x=>x.n2));
+  let ex=extras;
+  if(!final){
+    let last=-1;res.forEach((r,i)=>{if(r.status!=='missing')last=i;});
+    for(let i=last+1;i<res.length;i++)res[i]={status:'pending'};
+  }
+  return{res,extras:ex,spoken:spk.length};
+}
+// CORE END
+</script>
+
+<script>
+const $=id=>document.getElementById(id);
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const arNum=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function bdi(t,cls){const b=document.createElement('bdi');if(cls)b.className=cls;b.textContent=t;return b;}
+
+let exp=[],view='idle',live=false,stopping=false,finalText='',partial='',ev=null,hinted=new Set(),dict=null,micState='wait';
+const board=$('board');
+
+function curSurah(){return SURAHS.find(s=>s.n===+$('surahSel').value);}
+function fillSelect(sel,from,to,val,fmt){
+  sel.replaceChildren();
+  for(let i=from;i<=to;i++){const o=document.createElement('option');o.value=i;o.textContent=fmt?fmt(i):bn(i);sel.append(o);}
+  sel.value=String(val);
+}
+function populateSurahs(keepN){
+  const sel=$('surahSel');sel.replaceChildren();
+  SURAHS.forEach(s=>{const o=document.createElement('option');o.value=s.n;o.textContent=bn(s.n)+'. '+s.name;sel.append(o);});
+  sel.value=String(SURAHS.some(s=>s.n===keepN)?keepN:112);
+}
+function initSurahs(){populateSurahs(112);onSurahChange();}
+
+// full Quran text, fetched once and kept in the browser
+const QURAN_URL='https://api.alquran.cloud/v1/quran/quran-simple';
+const COUNTS=[7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6];
+const BN_NAMES=["আল-ফাতিহা", "আল-বাকারা", "আলে ইমরান", "আন-নিসা", "আল-মায়িদা", "আল-আন'আম", "আল-আ'রাফ", "আল-আনফাল", "আত-তাওবা", "ইউনুস", "হূদ", "ইউসুফ", "আর-রা'দ", "ইবরাহীম", "আল-হিজর", "আন-নাহল", "আল-ইসরা", "আল-কাহফ", "মারইয়াম", "ত্বা-হা", "আল-আম্বিয়া", "আল-হজ্জ", "আল-মু'মিনূন", "আন-নূর", "আল-ফুরকান", "আশ-শু'আরা", "আন-নামল", "আল-কাসাস", "আল-আনকাবূত", "আর-রূম", "লুকমান", "আস-সাজদাহ", "আল-আহযাব", "সাবা", "ফাতির", "ইয়া-সীন", "আস-সাফফাত", "সাদ", "আয-যুমার", "গাফির", "ফুসসিলাত", "আশ-শূরা", "আয-যুখরুফ", "আদ-দুখান", "আল-জাসিয়া", "আল-আহকাফ", "মুহাম্মাদ", "আল-ফাতহ", "আল-হুজুরাত", "ক্বাফ", "আয-যারিয়াত", "আত-তূর", "আন-নাজম", "আল-ক্বামার", "আর-রাহমান", "আল-ওয়াক্বিয়া", "আল-হাদীদ", "আল-মুজাদালা", "আল-হাশর", "আল-মুমতাহিনা", "আস-সাফ", "আল-জুমু'আ", "আল-মুনাফিকূন", "আত-তাগাবুন", "আত-তালাক", "আত-তাহরীম", "আল-মুলক", "আল-কলম", "আল-হাক্কা", "আল-মা'আরিজ", "নূহ", "আল-জিন", "আল-মুয্যাম্মিল", "আল-মুদ্দাসসির", "আল-ক্বিয়ামাহ", "আদ-দাহর", "আল-মুরসালাত", "আন-নাবা", "আন-নাযি'আত", "আবাসা", "আত-তাকভীর", "আল-ইনফিতার", "আল-মুতাফফিফীন", "আল-ইনশিক্বাক্ব", "আল-বুরূজ", "আত-তারিক্ব", "আল-আ'লা", "আল-গাশিয়া", "আল-ফাজর", "আল-বালাদ", "আশ-শামস", "আল-লাইল", "আদ-দুহা", "আশ-শারহ", "আত-তীন", "আল-আলাক্ব", "আল-ক্বাদর", "আল-বাইয়িনাহ", "আয-যিলযাল", "আল-আদিয়াত", "আল-ক্বারিআ", "আত-তাকাসুর", "আল-আসর", "আল-হুমাযাহ", "আল-ফীল", "কুরাইশ", "আল-মাউন", "আল-কাউসার", "আল-কাফিরূন", "আন-নাসর", "আল-মাসাদ", "আল-ইখলাস", "আল-ফালাক", "আন-নাস"];
+function stripBism(text){
+  const toks=text.split(' ').filter(Boolean),want=BISM.split(' ');
+  let k=0,i=0;
+  for(;i<toks.length&&k<4;i++){const n=norm(toks[i]);if(!n)continue;if(n!==want[k])return text;k++;}
+  return k===4?toks.slice(i).join(' '):text;
+}
+function parseQuran(j){
+  const list=j&&j.data&&j.data.surahs;
+  if(!Array.isArray(list)||list.length!==114)throw new Error('surah count');
+  let total=0;
+  const out=list.map((su,idx)=>{
+    const ay=su.ayahs;
+    if(!Array.isArray(ay)||ay.length!==COUNTS[idx])throw new Error('ayah count '+(idx+1));
+    total+=ay.length;
+    const n=idx+1;
+    return{n,name:BN_NAMES[idx],ayahs:ay.map((x,k)=>{
+      let t=String(x.text||'').trim();
+      if(!t)throw new Error('empty ayah');
+      if(k===0&&n!==1&&n!==9)t=stripBism(t);
+      return t;
+    })};
+  });
+  if(total!==6236)throw new Error('total');
+  return out;
+}
+async function loadFullQuran(){
+  const st=$('dataStatus');
+  st.textContent='পূর্ণ কুরআন আনা হচ্ছে…';
+  try{
+    let data=null,cache=null;
+    try{if(window.caches)cache=await caches.open('hifz-data-v1');}catch(e){}
+    if(cache){try{const hit=await cache.match(QURAN_URL);if(hit)data=parseQuran(await hit.json());}catch(e){data=null;}}
+    if(!data){
+      const r=await fetch(QURAN_URL);
+      if(!r.ok)throw new Error('http');
+      data=parseQuran(await r.clone().json());
+      if(cache){try{await cache.put(QURAN_URL,r);}catch(e){}}
+    }
+    const cur=+$('surahSel').value,f=+$('fromSel').value,t=+$('toSel').value;
+    SURAHS=data;
+    populateSurahs(cur);
+    if(!live&&!playing){
+      const c=curSurah().ayahs.length,f2=Math.min(f,c);
+      fillSelect($('fromSel'),1,c,f2);
+      fillSelect($('toSel'),f2,c,Math.min(Math.max(t,f2),c));
+      setLesson();
+    }
+    st.textContent='সব ১১৪টি সূরা প্রস্তুত।';
+  }catch(e){
+    st.textContent='পূর্ণ কুরআন আনা যায়নি (ইন্টারনেট দেখুন), তাই এখন ১২টি ছোট সূরা চালু আছে।';
+  }
+}
+
+function onSurahChange(){
+  const s=curSurah(),c=s.ayahs.length;
+  fillSelect($('fromSel'),1,c,1);
+  fillSelect($('toSel'),1,c,Math.min(2,c));
+  setLesson();
+}
+function onFromChange(){
+  const c=curSurah().ayahs.length,f=+$('fromSel').value;
+  let t=Math.max(+$('toSel').value,f);
+  fillSelect($('toSel'),f,c,Math.min(Math.max(t,f),c));
+  setLesson();
+}
+function setLesson(){
+  exp=buildExpected(curSurah().n,+$('fromSel').value,+$('toSel').value);
+  stopListen();
+  stopLive();
+  resetAttempt();
+  renderAll();
+}
+function resetAttempt(){view='idle';ev=null;finalText='';partial='';hinted=new Set();setStatus('');}
+function stopLive(){
+  if(live&&dict){stopping=true;live=false;Promise.resolve(dict.stop()).catch(()=>{}).finally(()=>{stopping=false;});}
+  live=false;
+}
+function setStatus(t){$('micStatus').textContent=t;}
+
+function mark(a){const m=el('span','mark','﴿'+arNum(a)+'﴾');m.setAttribute('aria-hidden','true');return m;}
+function renderBoard(){
+  const hide=$('hideChk').checked;
+  board.replaceChildren();
+  let cur=0;
+  exp.forEach((w,i)=>{
+    if(cur&&w.ayah!==cur)board.append(mark(cur));
+    cur=w.ayah;
+    const st=ev?ev.res[i].status:'idle';
+    const isHint=hinted.has(i);
+    let cls,show=true;
+    if(view==='done'){cls=st;}
+    else{
+      const lis=listenAyah===w.ayah;
+      show=!hide||st==='ok'||isHint||lis;
+      cls=st==='ok'?'ok':(isHint||lis)?'hint':show?'idle':'hid';
+    }
+    const c=el('span','w '+cls,show?w.disp:'০');
+    if(!show){c.style.minWidth=Math.max(2.4,w.n.length*0.62)+'em';c.setAttribute('aria-label','লুকানো শব্দ');}
+    board.append(c);
+  });
+  if(cur)board.append(mark(cur));
+}
+function renderHeard(){
+  const t=view==='live'?(finalText+' '+partial).trim():(view==='done'?(finalText||$('typedText').value):'' );
+  $('heard').textContent=t;
+}
+function mistakeItems(){
+  const {res,extras}=ev,items=[];
+  const byAyah={};
+  exp.forEach((w,i)=>{(byAyah[w.ayah]=byAyah[w.ayah]||[]).push(i);});
+  const fullMiss=new Set();
+  Object.keys(byAyah).forEach(a=>{if(byAyah[a].every(i=>res[i].status==='missing'))fullMiss.add(+a);});
+  const doneAyah=new Set();
+  exp.forEach((w,i)=>{
+    const r=res[i];
+    if(fullMiss.has(w.ayah)){
+      if(!doneAyah.has(w.ayah)){doneAyah.add(w.ayah);items.push({k:i,tag:'bad',tagText:'আয়াত বাদ',where:'আয়াত '+bn(w.ayah),build:b=>{b.append(el('div','what','এই আয়াতটি পুরোটাই বাদ পড়েছে।'));}});}
+    }else if(r.status==='missing'){
+      items.push({k:i,tag:'bad',tagText:'বাদ পড়েছে',where:'আয়াত '+bn(w.ayah)+' · শব্দ '+bn(w.pos),build:b=>{b.append(bdi(w.disp,'ar'));}});
+    }else if(r.status==='wrong'){
+      items.push({k:i,tag:'bad',tagText:'অন্য শব্দ',where:'আয়াত '+bn(w.ayah)+' · শব্দ '+bn(w.pos),build:b=>{
+        const l=el('div','what');l.append('হবে ',bdi(w.disp,'ar'),', আপনি বলেছেন ',bdi(r.heard,'ar'));b.append(l);}});
+    }else if(r.status==='close'){
+      items.push({k:i,tag:'warn',tagText:'অক্ষরে ভুল',where:'আয়াত '+bn(w.ayah)+' · শব্দ '+bn(w.pos),build:b=>{
+        const ops=letterDiff(r.exp||w.n,r.heard);
+        const l1=el('div','diff');l1.append(el('span','lb','ঠিক'));
+        const l2=el('div','diff');l2.append(el('span','lb','আপনি'));
+        const s1=el('span','ar'),s2=el('span','ar');s1.dir='rtl';s2.dir='rtl';
+        ops.forEach(o=>{
+          if(o.t==='=' ){s1.append(el('span',null,o.a));s2.append(el('span',null,o.a));}
+          else if(o.t==='s'){s1.append(el('span','x',o.a));s2.append(el('span','x',o.b));}
+          else if(o.t==='d'){s1.append(el('span','x',o.a));s2.append(el('span','gap','–'));}
+          else{s2.append(el('span','x',o.b));}
+        });
+        l1.append(s1);l2.append(s2);b.append(l1,l2);
+        const ul=el('ul','why');
+        ops.filter(o=>o.t!=='=').forEach(o=>{
+          const li=el('li');
+          if(o.t==='s')li.append(bdi(o.a,'ar'),'-এর জায়গায় ',bdi(o.b,'ar'),' শোনা গেছে');
+          else if(o.t==='d')li.append(bdi(o.a,'ar'),' বাদ পড়েছে');
+          else li.append('বাড়তি ',bdi(o.b,'ar'));
+          ul.append(li);
+        });
+        b.append(ul);}});
+    }
+  });
+  const groups={};
+  extras.forEach(x=>{(groups[x.after]=groups[x.after]||[]).push(x.word);});
+  Object.keys(groups).forEach(a=>{
+    const after=+a,w=exp[after];
+    items.push({k:after+0.5,tag:'warn',tagText:'বাড়তি শব্দ',where:after<0?'শুরুতে':'আয়াত '+bn(w.ayah)+' · শব্দ '+bn(w.pos)+'-এর পরে',build:b=>{b.append(bdi(groups[a].join(' '),'ar'));}});
+  });
+  items.sort((x,y)=>x.k-y.k);
+  return items;
+}
+function renderResult(){
+  const box=$('result');
+  if(view==='idle'){box.hidden=true;return;}
+  box.hidden=false;box.replaceChildren();
+  const total=exp.length,ok=ev.res.filter(r=>r.status==='ok').length;
+  if(view==='live'){
+    box.append(el('h2',null,'এখন পর্যন্ত '+bn(ok)+' শব্দ ঠিক'));
+    box.append(el('p','cap','পড়া শেষ হলে "থামুন ও যাচাই করুন" চাপুন।'));
+    return;
+  }
+  const items=mistakeItems();
+  const head=el('div','sumhead');
+  head.append(el('div','big',bn(ok)+'/'+bn(total)+' শব্দ ঠিক'));
+  const clean=items.length===0;
+  head.append(el('span','pill '+(clean?'good':'mid'),clean?'কোনো ভুল ধরা পড়েনি':bn(items.length)+'টি জায়গা দেখুন'));
+  box.append(head);
+  if(ev.spoken>0&&ok/total<0.3&&!clean)box.append(el('p','cap','অনেক শব্দ না মিললে মাইকের শনাক্তকরণ দুর্বল হতে পারে। ফোন মুখের কাছে ধরে, ধীরে ও স্পষ্ট করে আবার পড়ে দেখুন।'));
+  if(!clean){
+    const ul=el('ul','mlist');
+    items.forEach(it=>{
+      const li=el('li','m');
+      li.append(el('span','tag '+it.tag,it.tagText));
+      const body=el('div','mbody');
+      body.append(el('div','where',it.where));
+      it.build(body);
+      li.append(body);ul.append(li);
+    });
+    box.append(ul);
+  }else{
+    box.append(el('p','cap','আলহামদুলিল্লাহ। এবার ওস্তাদকে শুনিয়ে নিশ্চিত করুন।'));
+  }
+}
+function updateControls(){
+  const b=$('micBtn');
+  b.classList.toggle('live',live);
+  b.disabled=!dict||stopping;
+  $('micLabel').textContent=!dict?(micState==='wait'?'মাইক প্রস্তুত হচ্ছে…':'মাইক পাওয়া যায়নি'):live?'থামুন ও যাচাই করুন':'তিলাওয়াত শুরু করুন';
+  $('hintBtn').disabled=view==='done';
+  $('playBtn').disabled=live;
+}
+function renderAll(){renderBoard();renderHeard();renderResult();updateControls();}
+
+function liveUpdate(){
+  ev=evaluate(exp,(finalText+' '+partial).trim(),false);
+  renderBoard();renderHeard();renderResult();
+}
+function startRec(){
+  stopListen();
+  resetAttempt();live=true;view='live';
+  ev=evaluate(exp,'',false);
+  renderAll();setStatus('শুনছি… মুখস্ত পড়ুন।');
+  dict.start().catch(err=>{
+    live=false;view='idle';ev=null;
+    const r=String((err&&(err.reason||err.message))||err||'');
+    setStatus(/not_granted/.test(r)?'মাইকের অনুমতি দেওয়া হয়নি। নিচে লিখে যাচাই করতে পারেন।':'মাইক চালু করা যায়নি। আবার চেষ্টা করুন।');
+    renderAll();
+  });
+}
+async function stopRec(){
+  if(!live||stopping)return;
+  stopping=true;updateControls();
+  try{await dict.stop();}catch(e){}
+  stopping=false;
+  finish((finalText+' '+partial).trim());
+}
+function finish(text){
+  live=false;
+  if(!text){view='idle';ev=null;setStatus('মাইক কিছুই লিখে দেয়নি। মাইকের কাছে গিয়ে আবার চেষ্টা করুন।');renderAll();return;}
+  if(!norm(text)){view='idle';ev=null;finalText='';partial='';setStatus('মাইক কথা শুনেছে, কিন্তু আরবি হরফে লিখতে পারেনি। লিখেছে: "'+text+'"।');$('typedBox').open=true;renderAll();return;}
+  finalText=text;partial='';
+  ev=evaluate(exp,text,true);
+  view='done';setStatus('');
+  record();
+  renderAll();
+}
+function checkTyped(){
+  const t=$('typedText').value.trim();
+  if(!t){setStatus('আগে আরবিতে কিছু লিখুন।');return;}
+  stopLive();hinted=new Set();
+  finish(t);
+}
+
+const LOG_KEY='hifz-log-v1';
+function loadLog(){try{const a=JSON.parse(localStorage.getItem(LOG_KEY));return Array.isArray(a)?a:[];}catch(e){return [];}}
+function saveLog(a){try{localStorage.setItem(LOG_KEY,JSON.stringify(a.slice(-80)));}catch(e){}}
+function record(){
+  if(!ev||ev.spoken<1)return;
+  const miss=[];
+  exp.forEach((w,i)=>{if(ev.res[i].status!=='ok')miss.push({a:w.ayah,p:w.pos,w:w.disp});});
+  const log=loadLog();
+  log.push({t:Date.now(),s:curSurah().n,f:+$('fromSel').value,to:+$('toSel').value,total:exp.length,ok:exp.length-miss.length,miss});
+  saveLog(log);
+}
+function renderLog(){
+  const log=loadLog(),list=$('logList'),weak=$('weakList');
+  list.replaceChildren();weak.replaceChildren();
+  if(!log.length){list.append(el('p','empty','এখনও কোনো অনুশীলন জমা হয়নি।'));weak.append(el('p','empty','অনুশীলন শুরু করলে এখানে দেখা যাবে।'));return;}
+  log.slice().reverse().slice(0,15).forEach(e=>{
+    const s=SURAHS.find(x=>x.n===e.s);
+    const row=el('div','logrow'),l=el('div','l');
+    l.append(el('div',null,(s?s.name:'সূরা '+bn(e.s))+' · আয়াত '+bn(e.f)+(e.to>e.f?'–'+bn(e.to):'')));
+    l.append(el('div','t',new Date(e.t).toLocaleString('bn-BD',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})));
+    const r=e.ok/e.total;
+    row.append(l,el('div','score '+(r===1?'good':r>=0.7?'mid':'low'),bn(e.ok)+'/'+bn(e.total)));
+    list.append(row);
+  });
+  const cnt={};
+  log.forEach(e=>(e.miss||[]).forEach(m=>{const k=e.s+'|'+m.a+'|'+m.p;(cnt[k]=cnt[k]||{s:e.s,a:m.a,p:m.p,w:m.w,n:0}).n++;}));
+  const top=Object.values(cnt).filter(x=>x.n>=2).sort((x,y)=>y.n-x.n).slice(0,8);
+  if(!top.length)weak.append(el('p','empty','একই শব্দে একাধিকবার ভুল হলে এখানে জমা হবে।'));
+  top.forEach(x=>{
+    const s=SURAHS.find(q=>q.n===x.s),row=el('div','weak'),l=el('div');
+    l.append(el('div','a',x.w));
+    l.append(el('div','t',(s?s.name:'')+' · আয়াত '+bn(x.a)+' · শব্দ '+bn(x.p)));
+    row.append(l,el('div','cnt',bn(x.n)+' বার'));weak.append(row);
+  });
+}
+
+// reciter audio
+const RECITERS=[
+ {id:'Alafasy_128kbps',name:'মিশারী আল-আফাসী',alt:'https://verses.quran.foundation/Alafasy/mp3/'},
+ {id:'Husary_64kbps',name:'মাহমুদ খলীল আল-হুসারী'},
+ {id:'Minshawy_Murattal_128kbps',name:'মুহাম্মদ সিদ্দীক আল-মিনশাবী'},
+ {id:'Abdul_Basit_Murattal_64kbps',name:'আব্দুল বাসিত আব্দুস সামাদ'},
+ {id:'Saood_ash-Shuraym_128kbps',name:'সউদ আশ-শুরাইম'},
+ {id:'Abu_Bakr_Ash-Shaatree_128kbps',name:'আবু বকর আশ-শাতিরী'},
+ {id:'Hani_Rifai_192kbps',name:'হানী আর-রিফায়ী'}
+];
+RECITERS.forEach(r=>{const o=document.createElement('option');o.value=r.id;o.textContent=r.name;$('reciterSel').append(o);});
+let listenAyah=0,playing=false,plan=[],pi=0,itemId=0,curTried=false,altSticky=false;
+const player=new Audio();
+player.preload='auto';
+function curReciter(){return RECITERS.find(r=>r.id===$('reciterSel').value)||RECITERS[0];}
+function audioUrl(r,s,a,useAlt){
+  const f=String(s).padStart(3,'0')+String(a).padStart(3,'0')+'.mp3';
+  return useAlt&&r.alt?r.alt+f:'https://everyayah.com/data/'+r.id+'/'+f;
+}
+function startListen(){
+  if(live)return;
+  resetAttempt();
+  const f=+$('fromSel').value,t=+$('toSel').value,n=+$('repSel').value;
+  plan=[];
+  for(let a=f;a<=t;a++)for(let k=1;k<=n;k++)plan.push({a,k,n});
+  pi=0;playing=true;altSticky=false;
+  $('playBtn').textContent='■ থামান';
+  renderAll();
+  playItem(false);
+}
+function playItem(tried){
+  if(pi>=plan.length){stopListen('শোনা শেষ। এবার মুখস্ত পড়ে দেখুন।');return;}
+  const it=plan[pi],r=curReciter();
+  curTried=!!tried||altSticky;
+  const id=++itemId;
+  listenAyah=it.a;
+  player.src=audioUrl(r,curSurah().n,it.a,curTried);
+  const sp=+$('speedSel').value;
+  player.defaultPlaybackRate=sp;player.playbackRate=sp;
+  $('playStatus').textContent='আয়াত '+bn(it.a)+' · '+bn(it.k)+'/'+bn(it.n)+' বার';
+  renderBoard();
+  const p=player.play();
+  if(p&&p.catch)p.catch(()=>failItem(id));
+}
+function failItem(id){
+  if(id!==itemId||!playing)return;
+  itemId++;
+  if(!curTried&&curReciter().alt){altSticky=true;playItem(true);return;}
+  stopListen('অডিও চালু করা যায়নি। ইন্টারনেট দেখুন, অথবা অন্য ক্বারী বেছে নিন।');
+}
+function stopListen(msg){
+  playing=false;itemId++;
+  try{player.pause();}catch(e){}
+  listenAyah=0;
+  $('playStatus').textContent=msg||'';
+  $('playBtn').textContent='▶ শুনুন';
+  renderBoard();
+}
+player.addEventListener('ended',()=>{if(!playing)return;pi++;playItem(false);});
+player.addEventListener('error',()=>failItem(itemId));
+$('playBtn').addEventListener('click',()=>{if(playing)stopListen('থেমেছে।');else startListen();});
+$('reciterSel').addEventListener('change',()=>{if(playing)stopListen('ক্বারী বদলেছে, আবার "শুনুন" চাপুন।');});
+
+// tabs
+function showTab(which){
+  const p=which==='practice';
+  $('tabPractice').hidden=!p;$('tabLog').hidden=p;
+  $('tabPracticeBtn').setAttribute('aria-selected',String(p));
+  $('tabLogBtn').setAttribute('aria-selected',String(!p));
+  if(!p)renderLog();
+}
+$('tabPracticeBtn').addEventListener('click',()=>showTab('practice'));
+$('tabLogBtn').addEventListener('click',()=>showTab('log'));
+
+// controls
+$('surahSel').addEventListener('change',onSurahChange);
+$('fromSel').addEventListener('change',onFromChange);
+$('toSel').addEventListener('change',setLesson);
+$('hideChk').addEventListener('change',renderBoard);
+$('micBtn').addEventListener('click',()=>{if(!dict)return;if(live)stopRec();else startRec();});
+$('hintBtn').addEventListener('click',()=>{
+  for(let i=0;i<exp.length;i++){
+    if((!ev||ev.res[i].status!=='ok')&&!hinted.has(i)){hinted.add(i);break;}
+  }
+  renderBoard();
+});
+$('resetBtn').addEventListener('click',()=>{stopLive();resetAttempt();$('typedText').value='';renderAll();});
+$('checkBtn').addEventListener('click',checkTyped);
+let clearArm=0;
+$('clearLog').addEventListener('click',()=>{
+  const b=$('clearLog');
+  if(!clearArm){b.textContent='আবার চাপলে মুছে যাবে';clearArm=setTimeout(()=>{clearArm=0;b.textContent='খাতা মুছে ফেলুন';},4000);return;}
+  clearTimeout(clearArm);clearArm=0;b.textContent='খাতা মুছে ফেলুন';
+  try{localStorage.removeItem(LOG_KEY);}catch(e){}
+  renderLog();
+});
+
+initSurahs();
+loadFullQuran();
+
+
+// microphone: browser speech recognition, set to Arabic
+function makeDictation(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return null;
+  let rec=null,cbP=()=>{},cbF=()=>{},cbS=()=>{},wantOn=false,started=false,emitted=0,stopDone=null,startRes=null,startRej=null;
+  function begin(){
+    rec=new SR();rec.lang='ar-SA';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;emitted=0;
+    rec.onstart=()=>{if(!started){started=true;cbS({state:'listening'});if(startRes)startRes();}};
+    rec.onresult=e=>{
+      let p='';
+      for(let i=0;i<e.results.length;i++){
+        const r=e.results[i];
+        if(r.isFinal){if(i>=emitted){emitted=i+1;cbF({text:r[0].transcript.trim()});}}
+        else p+=' '+r[0].transcript;
+      }
+      cbP({text:p.trim()});
+    };
+    rec.onerror=e=>{
+      const er=e.error;
+      if(er==='no-speech'||er==='aborted')return;
+      wantOn=false;
+      if(!started&&startRej){startRej({reason:(er==='not-allowed'||er==='service-not-allowed')?'not_granted':er});startRej=null;}
+      else cbS({state:'idle',reason:er});
+    };
+    rec.onend=()=>{
+      if(wantOn){try{begin();rec.start();}catch(x){wantOn=false;cbS({state:'idle',reason:'error'});}return;}
+      if(started){started=false;cbS({state:'idle',reason:'stopped'});}
+      if(stopDone){const d=stopDone;stopDone=null;d();}
+    };
+  }
+  return{
+    start(){return new Promise((res,rej)=>{
+      startRes=res;startRej=rej;wantOn=true;started=false;
+      try{begin();rec.start();}catch(x){wantOn=false;rej({reason:'error'});}
+    });},
+    stop(){return new Promise(res=>{
+      wantOn=false;
+      if(!rec){res();return;}
+      stopDone=res;setTimeout(()=>{if(stopDone){const d=stopDone;stopDone=null;d();}},2500);
+      try{rec.stop();}catch(x){}
+    });},
+    onPartial(f){cbP=f;},onFinal(f){cbF=f;},onState(f){cbS=f;}
+  };
+}
+
+// microphone, lights up when the browser supports it
+(async()=>{
+  try{dict=makeDictation();}catch(e){dict=null;}
+  micState='done';
+  if(dict){
+    dict.onPartial(({text})=>{if(!live)return;partial=text||'';liveUpdate();});
+    dict.onFinal(({text})=>{if(!live)return;if(text)finalText=(finalText+' '+text).trim();partial='';liveUpdate();});
+    dict.onState(({state,reason})=>{
+      if(state==='idle'&&live&&!stopping){finish((finalText+' '+partial).trim());if(reason==='network')setStatus('ইন্টারনেটে সমস্যা হওয়ায় মাইক বন্ধ হয়েছে।');}
+      updateControls();
+    });
+    setStatus('বোতাম চেপে মুখস্ত পড়ুন। শেষে "থামুন ও যাচাই করুন" চাপুন। ইন্টারনেট লাগবে।');
+  }else{
+    $('typedBox').open=true;
+    setStatus('এই ব্রাউজারে মাইক চালু নেই। Android-এ Chrome-এ খুলুন, অথবা নিচের ঘরে লিখে যাচাই করুন।');
+  }
+  updateControls();
+})();
+</script>
+<style>
+.sumhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.big{font-size:22px;font-weight:700}
+.pill{font-size:13px;font-weight:600;padding:4px 12px;border-radius:99px}
+.pill.good{background:var(--okbg);color:var(--ok)}.pill.mid{background:var(--warnbg);color:var(--warn)}
+.mlist{list-style:none;margin:12px 0 0;padding:0}
+.m{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.tag{align-self:flex-start;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap;margin-top:2px}
+.tag.bad{background:var(--badbg);color:var(--bad)}.tag.warn{background:var(--warnbg);color:var(--warn)}
+.mbody{min-width:0;flex:1}
+.where{font-size:13px;color:var(--muted)}
+.ar{font-family:var(--ar);font-size:26px;line-height:1.7}
+.what{margin-top:2px}
+.diff{display:flex;align-items:center;gap:10px;margin-top:2px}
+.diff .lb{font-size:13px;color:var(--muted);width:36px;flex:none}
+.diff .ar{direction:rtl}
+.x{color:var(--bad);background:var(--badbg);border-radius:4px;padding:0 2px}
+.gap{color:var(--muted)}
+.why{margin:4px 0 0;padding-left:20px;font-size:14px;color:var(--muted)}
+.why .ar{font-size:20px}
+</style>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}</script>
+</body>
+</html>
